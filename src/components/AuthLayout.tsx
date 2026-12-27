@@ -1,18 +1,20 @@
 import type { ReactNode } from "react";
+import { PitchLines } from "./PitchLines";
 
+/** Acceso: el campo arriba en el móvil y a la izquierda en escritorio. */
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh items-center justify-center px-4 py-10">
-      <div className="w-full max-w-sm">
-        <div className="pitch-lines mb-8 rounded-3xl border border-line p-6 text-center">
-          <span className="mx-auto mb-3 grid size-14 place-items-center rounded-2xl bg-accent font-display text-2xl font-black text-accent-ink">
-            L
-          </span>
-          <h1 className="font-display text-3xl font-black uppercase tracking-tight">{title}</h1>
-          <p className="mt-1 text-sm text-muted">{subtitle}</p>
-        </div>
-        {children}
+    <div className="flex min-h-dvh flex-col lg:grid lg:grid-cols-2">
+      <div aria-hidden className="relative h-[26dvh] min-h-40 shrink-0 overflow-hidden lg:h-auto">
+        <PitchLines className="absolute inset-0 size-full" />
       </div>
+      <main className="flex flex-1 justify-center px-5 pt-8 pb-10 lg:items-center lg:py-10">
+        <div className="w-full max-w-sm animate-enter">
+          <h1 className="font-display text-5xl font-extrabold leading-none tracking-tight">{title}</h1>
+          <p className="mt-2.5 mb-8 text-base text-muted">{subtitle}</p>
+          {children}
+        </div>
+      </main>
     </div>
   );
 }

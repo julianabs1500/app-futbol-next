@@ -2,9 +2,10 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { addDoc, collection, deleteDoc, doc, query, serverTimestamp, updateDoc, where } from "firebase/firestore";
-import { Pencil, Plus, Tag, Trash2, Upload } from "lucide-react";
+import { Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { ProductImage } from "@/components/ProductImage";
 import { RequireRole } from "@/components/RequireRole";
-import { Badge, Button, Card, EmptyState, ErrorText, Field, Input, Loading, Modal, PageHeader, Select, Textarea } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, ErrorText, Field, Input, ListSkeleton, Modal, PageHeader, Select, Textarea } from "@/components/ui";
 import { useAuth, useRole } from "@/lib/auth";
 import { useStores } from "@/lib/data";
 import { db } from "@/lib/firebase";
@@ -53,15 +54,15 @@ function MiTienda() {
         title={store?.name ?? "Mi tienda"}
         subtitle="Productos y descuentos para los jugadores"
         action={
-          <Button size="sm" onClick={() => setEditing("new")}>
-            <Plus className="size-4" /> Producto
+          <Button onClick={() => setEditing("new")}>
+            <Plus aria-hidden className="size-5" /> Producto
           </Button>
         }
       />
 
       {isAdmin && (
-        <div className="mb-4">
-          <Select value={storeId} onChange={(e) => setAdminStore(e.target.value)}>
+        <div className="mb-6 sm:max-w-sm">
+          <Select aria-label="Tienda" value={storeId} onChange={(e) => setAdminStore(e.target.value)}>
             {stores.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -72,39 +73,38 @@ function MiTienda() {
       )}
 
       {loading ? (
-        <Loading />
+        <ListSkeleton />
       ) : products.length === 0 ? (
         <EmptyState title="Sin productos" text="Publica tu primer producto con descuento para la liga." />
       ) : (
         <div className="flex flex-col gap-2">
           {products.map((p) => (
-            <Card key={p.id} className="flex items-center gap-3 p-3">
-              <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface-2">
-                {p.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.imageUrl} alt="" className="size-full object-cover" />
-                ) : (
-                  <Tag className="size-5 text-muted" />
-                )}
+            <Card key={p.id} className="flex items-center gap-2">
+              <div className="size-16 shrink-0 overflow-hidden rounded-xl bg-bg">
+                <ProductImage src={p.imageUrl} name="" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{p.name}</p>
-                <p className="text-sm">
-                  <span className="font-bold text-accent">{euros(priceAfter(p))}</span>{" "}
-                  <span className="text-muted">({euros(p.price)} −{p.discountPct}%)</span>
+                <p className="line-clamp-2 font-semibold leading-snug">{p.name}</p>
+                <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[15px] tabular-nums">
+                  <span className="font-bold">{euros(priceAfter(p))}</span>
+                  {p.discountPct > 0 && (
+                    <span className="text-sm text-muted">
+                      <span className="line-through">{euros(p.price)}</span> −{p.discountPct}%
+                    </span>
+                  )}
+                  {!p.active && <Badge tone="muted">Oculto</Badge>}
                 </p>
               </div>
-              {!p.active && <Badge tone="muted">Oculto</Badge>}
-              <Button variant="ghost" size="sm" onClick={() => setEditing(p)} aria-label="Editar">
-                <Pencil className="size-4" />
+              <Button variant="ghost" size="icon" className="-mr-2" onClick={() => setEditing(p)} aria-label={`Editar ${p.name}`}>
+                <Pencil aria-hidden className="size-4.5" />
               </Button>
               <Button
                 variant="ghost"
-                size="sm"
+                size="icon"
                 onClick={() => confirm("¿Borrar producto?") && deleteDoc(doc(db, "products", p.id))}
-                aria-label="Borrar"
+                aria-label={`Borrar ${p.name}`}
               >
-                <Trash2 className="size-4" />
+                <Trash2 aria-hidden className="size-4.5" />
               </Button>
             </Card>
           ))}
@@ -172,15 +172,10 @@ function ProductForm({ storeId, product, onDone }: { storeId: string; product?: 
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3">
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface-2">
-          {imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={imageUrl} alt="" className="size-full object-cover" />
-          ) : (
-            <Tag className="size-6 text-muted" />
-          )}
+        <div className="size-20 shrink-0 overflow-hidden rounded-xl bg-bg">
+          <ProductImage src={imageUrl} name="" />
         </div>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onImage(e.target.files?.[0])} />
         <Button type="button" variant="secondary" onClick={() => fileRef.current?.click()} loading={uploading}>
@@ -201,8 +196,8 @@ function ProductForm({ storeId, product, onDone }: { storeId: string; product?: 
           <Input type="number" min={0} max={90} value={discountPct} onChange={(e) => setDiscount(Number(e.target.value))} />
         </Field>
       </div>
-      <p className="text-sm text-muted">
-        Precio final: <span className="font-bold text-accent">{euros(priceAfter({ price: Number(price), discountPct: Number(discountPct) }))}</span>
+      <p className="text-[15px] text-muted">
+        Precio final: <span className="font-bold text-ink">{euros(priceAfter({ price: Number(price), discountPct: Number(discountPct) }))}</span>
       </p>
       <Field label="Código de descuento (opcional)">
         <Input value={couponCode} onChange={(e) => setCoupon(e.target.value)} placeholder="LIGA10" className="uppercase" />
@@ -210,8 +205,8 @@ function ProductForm({ storeId, product, onDone }: { storeId: string; product?: 
       <Field label="Enlace al producto (opcional)">
         <Input type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" />
       </Field>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="size-4 accent-[var(--color-accent)]" />
+      <label className="flex min-h-11 items-center gap-3 text-[15px]">
+        <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="size-5 accent-accent" />
         Visible en el mercado
       </label>
       <ErrorText>{error}</ErrorText>

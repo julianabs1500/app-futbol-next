@@ -1,28 +1,32 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { collection, query, where } from "firebase/firestore";
+import { GoalsChart } from "@/components/GoalsChart";
 import { NeedsTeam } from "@/components/RequireRole";
 import { CameraStatsPlaceholder, StatTiles } from "@/components/StatTiles";
-import { EmptyState, Field, Loading, PageHeader, Select } from "@/components/ui";
+import { Chip, EmptyState, Field, ListSkeleton, PageHeader, SectionTitle, Select } from "@/components/ui";
 import { useAuth, useRole } from "@/lib/auth";
-import { useTeamMembers, useTeams } from "@/lib/data";
+import { useTeamEvents, useTeamMembers, useTeams } from "@/lib/data";
 import { db } from "@/lib/firebase";
 import { useCollection } from "@/lib/hooks";
 import type { PlayerStat } from "@/lib/types";
-import { cn, formatDate, sumStats, toDate, type StatTotals } from "@/lib/utils";
+import { cn, formatRating, sumStats, toDate, type StatTotals } from "@/lib/utils";
 
 type SortKey = keyof Pick<StatTotals, "goals" | "assists" | "shotsOnTarget" | "minutes" | "matches" | "avgRating">;
 
-const COLS: { key: SortKey; label: string }[] = [
-  { key: "matches", label: "PJ" },
-  { key: "minutes", label: "Min" },
-  { key: "goals", label: "Gol" },
-  { key: "assists", label: "Asis" },
-  { key: "shotsOnTarget", label: "Tiros" },
-  { key: "avgRating", label: "Nota" },
+const COLS: { key: SortKey; label: string; name: string }[] = [
+  { key: "goals", label: "Gol", name: "Goles" },
+  { key: "assists", label: "Asis", name: "Asistencias" },
+  { key: "avgRating", label: "Nota", name: "Nota media" },
+  { key: "shotsOnTarget", label: "Tiros", name: "Tiros a puerta" },
+  { key: "matches", label: "PJ", name: "Partidos" },
+  { key: "minutes", label: "Min", name: "Minutos" },
 ];
+
+function show(totals: StatTotals, key: SortKey) {
+  return key === "avgRating" ? formatRating(totals.avgRating) : totals[key].toLocaleString("es-ES");
+}
 
 export default function EstadisticasPage() {
   const { profile } = useAuth();
@@ -35,6 +39,7 @@ export default function EstadisticasPage() {
     teamId ? query(collection(db, "playerStats"), where("teamId", "==", teamId)) : null,
     `team-stats:${teamId}`,
   );
+  const { data: events } = useTeamEvents(isPlayer ? teamId : null);
   const [sort, setSort] = useState<SortKey>("goals");
 
   if (!profile) return null;
@@ -48,98 +53,122 @@ export default function EstadisticasPage() {
     .map((p) => ({ player: p, totals: sumStats(teamStats.filter((s) => s.uid === p.id)) }))
     .sort((a, b) => (b.totals[sort] ?? 0) - (a.totals[sort] ?? 0));
 
-  const maxGA = Math.max(1, ...mine.map((s) => s.goals + s.assists));
+  const best = Math.max(1, ...table.map((r) => r.totals[sort] ?? 0));
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Estadísticas" subtitle={isPlayer ? "Tu rendimiento partido a partido" : "Rendimiento del equipo"} />
-
-      {isAdmin && (
-        <Field label="Equipo">
-          <Select value={teamId ?? ""} onChange={(e) => setAdminTeam(e.target.value)}>
-            {teams.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      )}
+    <div className="flex flex-col gap-10">
+      <div className="-mb-4">
+        <PageHeader title="Estadísticas" subtitle={isPlayer ? "Tu rendimiento partido a partido" : "Rendimiento del equipo"} />
+        {isAdmin && (
+          <Field label="Equipo">
+            <Select value={teamId ?? ""} onChange={(e) => setAdminTeam(e.target.value)}>
+              {teams.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
+      </div>
 
       {loading ? (
-        <Loading />
+        <ListSkeleton rows={5} />
       ) : (
         <>
           {isPlayer && (
-            <>
-              <StatTiles totals={sumStats(mine)} />
-
+            <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-8">
               <section>
-                <h2 className="mb-3 font-display text-lg font-bold uppercase">Evolución (goles + asistencias)</h2>
+                <SectionTitle>Temporada</SectionTitle>
+                <StatTiles totals={sumStats(mine)} />
+              </section>
+              <section>
+                <SectionTitle>Goles y asistencias por partido</SectionTitle>
                 {mine.length === 0 ? (
                   <EmptyState title="Sin partidos aún" text="Cuando tu entrenador cierre un partido verás aquí tus números." />
                 ) : (
-                  <div className="flex h-36 items-end gap-1.5 rounded-2xl border border-line bg-surface p-3">
-                    {mine.map((s) => (
-                      <Link key={s.id} href={`/eventos/${s.eventId}`} className="group flex flex-1 flex-col items-center gap-1">
-                        <span className="text-[10px] text-muted opacity-0 group-hover:opacity-100">{s.goals + s.assists}</span>
-                        <span
-                          className="w-full max-w-8 rounded-t-md bg-accent/80 group-hover:bg-accent"
-                          style={{ height: `${Math.max(4, ((s.goals + s.assists) / maxGA) * 90)}px` }}
-                        />
-                        <span className="text-[9px] text-muted">{formatDate(s.date, { day: "numeric", month: "numeric" })}</span>
-                      </Link>
-                    ))}
-                  </div>
+                  <GoalsChart stats={mine} events={events} />
                 )}
               </section>
-
-              <CameraStatsPlaceholder />
-            </>
+            </div>
           )}
 
           <section>
-            <h2 className="mb-3 font-display text-lg font-bold uppercase">{isPlayer ? "Ranking del equipo" : "Plantilla"}</h2>
+            <SectionTitle>{isPlayer ? "Ranking del equipo" : "Plantilla"}</SectionTitle>
             {table.length === 0 ? (
-              <EmptyState title="Sin jugadores" />
+              <EmptyState title="Sin jugadores" text="Cuando se registren con el código del equipo aparecerán aquí." />
             ) : (
-              <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
-                <table className="w-full min-w-[480px] text-sm">
-                  <thead>
-                    <tr className="text-left text-xs text-muted">
-                      <th className="p-3">#</th>
-                      <th className="p-3">Jugador</th>
-                      {COLS.map((c) => (
-                        <th key={c.key} className="p-3 text-center">
-                          <button
-                            onClick={() => setSort(c.key)}
-                            className={cn("font-semibold", sort === c.key ? "text-accent" : "hover:text-ink")}
-                          >
-                            {c.label}
-                          </button>
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
+              <>
+                {/* Móvil: un dato cada vez, sin tener que desplazar la tabla. */}
+                <div className="md:hidden">
+                  <div role="group" aria-label="Ordenar por" className="scroll-row -mx-4 mb-3 flex gap-2 px-4">
+                    {COLS.map((c) => (
+                      <Chip key={c.key} selected={sort === c.key} onClick={() => setSort(c.key)}>
+                        {c.name}
+                      </Chip>
+                    ))}
+                  </div>
+                  <ol className="flex flex-col divide-y divide-line overflow-hidden rounded-2xl bg-surface">
                     {table.map(({ player, totals }, i) => (
-                      <tr key={player.id} className={cn("border-t border-line", player.id === profile.id && "bg-accent/5")}>
-                        <td className="p-3 font-display font-black text-muted">{i + 1}</td>
-                        <td className="p-3">{player.name}</td>
+                      <li key={player.id} className={cn("flex items-center gap-3 px-4 py-3", player.id === profile.id && "bg-accent/8")}>
+                        <span className="w-5 shrink-0 text-[15px] font-semibold tabular-nums text-muted">{i + 1}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-medium">{player.name}</span>
+                          <span aria-hidden className="mt-1.5 block h-1.5 rounded-full bg-surface-2">
+                            <span
+                              className="block h-full origin-left rounded-full bg-goals transition-transform duration-300 ease-out-soft"
+                              style={{ transform: `scaleX(${(totals[sort] ?? 0) / best})` }}
+                            />
+                          </span>
+                        </span>
+                        <span className="w-14 shrink-0 text-right font-display text-2xl font-extrabold tabular-nums">{show(totals, sort)}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+
+                <div className="hidden overflow-x-auto rounded-2xl bg-surface md:block">
+                  <table className="w-full text-[15px] tabular-nums">
+                    <thead>
+                      <tr className="text-sm text-muted">
+                        <th className="w-12 py-2 pl-4 text-left font-medium">
+                          <span className="sr-only">Puesto</span>
+                        </th>
+                        <th className="py-2 pr-3 text-left font-medium">Jugador</th>
                         {COLS.map((c) => (
-                          <td key={c.key} className={cn("p-3 text-center", sort === c.key && "font-bold text-accent")}>
-                            {totals[c.key] ?? "–"}
-                          </td>
+                          <th key={c.key} aria-sort={sort === c.key ? "descending" : undefined} className="py-2 pr-2 text-right font-medium last:pr-3">
+                            <button
+                              type="button"
+                              onClick={() => setSort(c.key)}
+                              title={`Ordenar por ${c.name.toLowerCase()}`}
+                              className={cn("h-10 rounded-lg px-2 transition-colors", sort === c.key ? "font-bold text-ink" : "hover:text-ink")}
+                            >
+                              {c.label}
+                            </button>
+                          </th>
                         ))}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {table.map(({ player, totals }, i) => (
+                        <tr key={player.id} className={cn("border-t border-line", player.id === profile.id && "bg-accent/8")}>
+                          <td className="py-3 pl-4 font-semibold text-muted">{i + 1}</td>
+                          <td className="py-3 pr-3 font-medium">{player.name}</td>
+                          {COLS.map((c) => (
+                            <td key={c.key} className={cn("py-3 pr-4 text-right last:pr-5", sort === c.key ? "font-bold text-ink" : "text-muted")}>
+                              {show(totals, c.key)}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </section>
 
-          {!isPlayer && <CameraStatsPlaceholder />}
+          <CameraStatsPlaceholder />
         </>
       )}
     </div>

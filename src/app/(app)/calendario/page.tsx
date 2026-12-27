@@ -5,18 +5,18 @@ import { Plus, Repeat } from "lucide-react";
 import { EventForm, RecurringTrainingForm } from "@/components/EventForms";
 import { EventItem } from "@/components/EventItem";
 import { NeedsTeam } from "@/components/RequireRole";
-import { Button, EmptyState, Field, Loading, Modal, PageHeader, Select } from "@/components/ui";
+import { Button, EmptyState, Field, ListSkeleton, Modal, PageHeader, Segmented, Select } from "@/components/ui";
 import { useAuth, useRole } from "@/lib/auth";
 import { useTeamEvents, useTeams } from "@/lib/data";
 import type { TeamEvent } from "@/lib/types";
-import { toDate } from "@/lib/utils";
+import { capitalizeFirst, toDate } from "@/lib/utils";
 
 function groupByMonth(events: TeamEvent[]) {
   const groups = new Map<string, TeamEvent[]>();
   for (const e of events) {
     const d = toDate(e.startsAt);
     if (!d) continue;
-    const key = d.toLocaleDateString("es-ES", { month: "long", year: "numeric" });
+    const key = capitalizeFirst(d.toLocaleDateString("es-ES", { month: "long", year: "numeric" }));
     groups.set(key, [...(groups.get(key) ?? []), e]);
   }
   return [...groups.entries()];
@@ -44,11 +44,17 @@ export default function CalendarioPage() {
         action={
           canManageTeam && (
             <div className="flex gap-2">
-              <Button variant="secondary" size="sm" onClick={() => setModal("recurring")} title="Entrenamientos recurrentes">
-                <Repeat className="size-4" />
+              <Button
+                variant="secondary"
+                size="icon"
+                onClick={() => setModal("recurring")}
+                aria-label="Crear entrenamientos recurrentes"
+                title="Entrenamientos recurrentes"
+              >
+                <Repeat aria-hidden className="size-5" />
               </Button>
-              <Button size="sm" onClick={() => setModal("event")}>
-                <Plus className="size-4" /> Evento
+              <Button onClick={() => setModal("event")}>
+                <Plus aria-hidden className="size-5" /> Evento
               </Button>
             </div>
           )
@@ -69,30 +75,32 @@ export default function CalendarioPage() {
         </div>
       )}
 
-      <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-surface p-1">
-        {(["upcoming", "past"] as const).map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`rounded-lg py-2 text-sm font-semibold ${tab === t ? "bg-surface-2 text-ink" : "text-muted"}`}
-          >
-            {t === "upcoming" ? `Próximos (${upcoming.length})` : `Pasados (${past.length})`}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Eventos"
+        className="mb-6 sm:max-w-sm"
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: "upcoming", label: "Próximos", count: upcoming.length },
+          { value: "past", label: "Pasados", count: past.length },
+        ]}
+      />
 
       {loading ? (
-        <Loading />
+        <ListSkeleton rows={5} />
       ) : list.length === 0 ? (
-        <EmptyState title={tab === "upcoming" ? "Nada programado" : "Sin historial"} />
+        <EmptyState
+          title={tab === "upcoming" ? "Nada programado" : "Todavía no hay eventos pasados"}
+          text={tab === "upcoming" && canManageTeam ? "Crea el próximo partido o entrenamiento con el botón de arriba." : undefined}
+        />
       ) : (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-8">
           {groupByMonth(list).map(([month, events]) => (
             <section key={month}>
-              <h2 className="mb-2 font-display text-sm font-bold uppercase tracking-widest text-muted">{month}</h2>
-              <div className="flex flex-col gap-2">
+              <h2 className="mb-3 text-lg font-bold tracking-tight">{month}</h2>
+              <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
                 {events.map((e) => (
-                  <EventItem key={e.id} event={e} />
+                  <EventItem key={e.id} event={e} opponent={teams.find((t) => t.id === e.opponentTeamId)} />
                 ))}
               </div>
             </section>

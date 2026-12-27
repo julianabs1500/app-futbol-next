@@ -1,40 +1,37 @@
-import type { StatTotals } from "@/lib/utils";
+import { Video } from "lucide-react";
+import { formatRating, type StatTotals } from "@/lib/utils";
 
+/** Números de la temporada en un solo panel, separados por líneas finas. */
 export function StatTiles({ totals }: { totals: StatTotals }) {
   const items = [
-    { label: "Partidos", value: totals.matches },
     { label: "Goles", value: totals.goals },
     { label: "Asistencias", value: totals.assists },
+    { label: "Nota media", value: formatRating(totals.avgRating) },
+    { label: "Partidos", value: totals.matches },
+    { label: "Minutos", value: totals.minutes.toLocaleString("es-ES") },
     { label: "Tiros a puerta", value: totals.shotsOnTarget },
-    { label: "Minutos", value: totals.minutes },
-    { label: "Nota media", value: totals.avgRating ?? "–" },
   ];
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl bg-line">
       {items.map((i) => (
-        <div key={i.label} className="rounded-2xl border border-line bg-surface p-3 text-center">
-          <p className="font-display text-3xl font-black text-accent">{i.value}</p>
-          <p className="text-[11px] text-muted">{i.label}</p>
+        <div key={i.label} className="flex flex-col-reverse justify-end bg-surface px-4 py-3.5">
+          <dt className="text-[13px] leading-tight text-muted">{i.label}</dt>
+          <dd className="font-display text-4xl font-extrabold leading-tight tracking-tight tabular-nums">{i.value}</dd>
         </div>
       ))}
-    </div>
+    </dl>
   );
 }
 
 /** Hueco reservado para los datos de la cámara (Plan Pro). */
 export function CameraStatsPlaceholder() {
   return (
-    <div className="rounded-2xl border border-dashed border-line p-4">
-      <p className="text-xs font-bold uppercase tracking-wider text-muted">Plan Pro · análisis por cámara</p>
-      <div className="mt-3 grid grid-cols-3 gap-2 opacity-50">
-        {["Km recorridos", "Mapa de calor", "Velocidad máx."].map((l) => (
-          <div key={l} className="rounded-xl bg-surface-2 p-3 text-center">
-            <p className="font-display text-2xl font-black">—</p>
-            <p className="text-[11px] text-muted">{l}</p>
-          </div>
-        ))}
+    <div className="flex items-start gap-3.5 rounded-2xl border border-line p-4">
+      <Video aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
+      <div>
+        <p className="font-semibold">Kilómetros, mapa de calor y velocidad</p>
+        <p className="mt-0.5 text-sm text-muted">Llegan con el Plan Pro, cuando la liga conecte la cámara que graba los partidos.</p>
       </div>
-      <p className="mt-2 text-xs text-muted">Se activará cuando la liga conecte el proveedor de cámara.</p>
     </div>
   );
 }

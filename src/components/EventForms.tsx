@@ -7,7 +7,7 @@ import { useTeams } from "@/lib/data";
 import { db } from "@/lib/firebase";
 import type { EventType, TeamEvent } from "@/lib/types";
 import { errorMessage, toDate, toInputDate, toTimestamp } from "@/lib/utils";
-import { Button, ErrorText, Field, Input, Select, Textarea } from "./ui";
+import { Button, Chip, ErrorText, Field, Input, Segmented, Select, Textarea } from "./ui";
 
 function TeamSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const { data: teams } = useTeams();
@@ -86,15 +86,18 @@ export function EventForm({ event, onDone }: { event?: TeamEvent; onDone: () => 
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3">
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
       {isAdmin && <TeamSelect value={teamId} onChange={setTeamId} />}
-      <div className="grid grid-cols-2 gap-2">
-        {(["match", "training"] as const).map((t) => (
-          <Button key={t} type="button" variant={type === t ? "primary" : "secondary"} onClick={() => setType(t)}>
-            {t === "match" ? "Partido" : "Entrenamiento"}
-          </Button>
-        ))}
-      </div>
+      <Segmented
+        label="Tipo de evento"
+        className="bg-bg"
+        value={type}
+        onChange={setType}
+        options={[
+          { value: "match", label: "Partido" },
+          { value: "training", label: "Entrenamiento" },
+        ]}
+      />
       {type === "match" ? (
         <>
           <Field label="Rival">
@@ -216,27 +219,30 @@ export function RecurringTrainingForm({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3">
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
       {isAdmin && <TeamSelect value={teamId} onChange={setTeamId} />}
-      <Field label="Días de la semana">
-        <div className="flex gap-1.5">
+      <fieldset className="text-[15px]">
+        <legend className="mb-1.5 font-medium">Días de la semana</legend>
+        <div className="grid grid-cols-7 gap-1.5">
           {WEEKDAYS.map(({ n, l }) => (
-            <Button key={n} type="button" size="sm" variant={days.includes(n) ? "primary" : "secondary"} onClick={() => toggle(n)} className="w-10">
+            <Chip key={n} selected={days.includes(n)} onClick={() => toggle(n)} className="h-11 rounded-xl px-0">
               {l}
-            </Button>
+            </Chip>
           ))}
         </div>
-      </Field>
-      <div className="grid grid-cols-3 gap-3">
+      </fieldset>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Field label="Hora">
           <Input type="time" required value={time} onChange={(e) => setTime(e.target.value)} />
         </Field>
         <Field label="Desde">
           <Input type="date" required value={from} onChange={(e) => setFrom(e.target.value)} />
         </Field>
-        <Field label="Semanas">
-          <Input type="number" min={1} max={40} value={weeks} onChange={(e) => setWeeks(Number(e.target.value))} />
-        </Field>
+        <div className="col-span-2 sm:col-span-1">
+          <Field label="Semanas">
+            <Input type="number" min={1} max={40} value={weeks} onChange={(e) => setWeeks(Number(e.target.value))} />
+          </Field>
+        </div>
       </div>
       <Field label="Título">
         <Input value={title} onChange={(e) => setTitle(e.target.value)} />

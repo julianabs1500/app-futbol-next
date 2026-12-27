@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
 import type { Role } from "@/lib/types";
-import { EmptyState } from "./ui";
+import { buttonClass, EmptyState } from "./ui";
 
 /** Muestra el contenido solo a los roles indicados. */
 export function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }) {
@@ -20,6 +21,11 @@ export function NeedsTeam() {
     <EmptyState
       title="Aún no tienes equipo"
       text="Pide a tu entrenador el código de equipo y añádelo en tu perfil, o espera a que el administrador te asigne uno."
+      action={
+        <Link href="/perfil" className={buttonClass()}>
+          Poner el código
+        </Link>
+      }
     />
   );
 }

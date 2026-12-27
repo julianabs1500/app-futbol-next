@@ -2,12 +2,11 @@
 
 import { useState } from "react";
 import { doc, updateDoc } from "firebase/firestore";
-import { Copy } from "lucide-react";
 import { CountrySelect } from "@/components/CountrySelect";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { PlayerCard } from "@/components/PlayerCard";
 import { RequireRole } from "@/components/RequireRole";
-import { Button, Card, EmptyState, ErrorText, Field, Input, Loading, Modal, PageHeader, Select } from "@/components/ui";
+import { Button, Card, CopyButton, EmptyState, ErrorText, Field, Input, Loading, Modal, PageHeader, Select } from "@/components/ui";
 import { useAuth, useRole } from "@/lib/auth";
 import { useTeam, useTeamMembers, useTeams } from "@/lib/data";
 import { db } from "@/lib/firebase";
@@ -31,7 +30,6 @@ function Plantilla() {
   const { data: team } = useTeam(teamId);
   const { players, loading } = useTeamMembers(teamId);
   const [editing, setEditing] = useState<UserProfile | null>(null);
-  const [copied, setCopied] = useState(false);
 
   if (!teamId) return <EmptyState title="Sin equipo asignado" text="El administrador debe asignarte un equipo." />;
 
@@ -40,8 +38,8 @@ function Plantilla() {
       <PageHeader title="Plantilla" subtitle={`${players.length} jugadores`} />
 
       {isAdmin && (
-        <div className="mb-4">
-          <Select value={teamId} onChange={(e) => setAdminTeam(e.target.value)}>
+        <div className="mb-6 sm:max-w-sm">
+          <Select aria-label="Equipo" value={teamId} onChange={(e) => setAdminTeam(e.target.value)}>
             {teams.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
@@ -52,23 +50,13 @@ function Plantilla() {
       )}
 
       {team && (
-        <Card className="mb-5 flex items-center justify-between">
+        <Card className="mb-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-muted">Código para unirse</p>
-            <p className="font-display text-3xl font-black tracking-[0.2em] text-accent">{team.joinCode}</p>
-            <p className="text-xs text-muted">Compártelo con tus jugadores para que se registren.</p>
+            <p className="text-[15px] font-semibold">Código para unirse</p>
+            <p className="font-display text-4xl font-extrabold leading-tight tracking-[0.12em]">{team.joinCode}</p>
+            <p className="text-sm text-muted">Compártelo con tus jugadores para que se registren.</p>
           </div>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={async () => {
-              await navigator.clipboard.writeText(team.joinCode);
-              setCopied(true);
-              setTimeout(() => setCopied(false), 1500);
-            }}
-          >
-            <Copy className="size-4" /> {copied ? "¡Copiado!" : "Copiar"}
-          </Button>
+          <CopyButton value={team.joinCode} label="Copiar código" />
         </Card>
       )}
 
@@ -77,10 +65,16 @@ function Plantilla() {
       ) : players.length === 0 ? (
         <EmptyState title="Aún no hay jugadores" text="Cuando se registren con el código aparecerán aquí." />
       ) : (
-        <div className="grid grid-cols-2 justify-items-center gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-5">
           {players.map((p) => (
-            <button key={p.id} onClick={() => setEditing(p)} className="transition hover:-translate-y-1">
-              <PlayerCard player={p} team={team} size="sm" animate={false} />
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setEditing(p)}
+              aria-label={`Editar a ${p.name}`}
+              className="flex justify-center rounded-2xl transition-transform duration-200 ease-out-soft hover:-translate-y-1 active:scale-[0.98]"
+            >
+              <PlayerCard player={p} team={team} size="sm" />
             </button>
           ))}
         </div>
@@ -145,12 +139,15 @@ function PlayerEditor({ player, onDone }: { player: UserProfile; onDone: () => v
         <CountrySelect value={nationality} onChange={setNationality} />
       </Field>
       <div>
-        <p className="mb-2 text-sm font-medium text-muted">
-          Valoraciones · media <span className="font-display text-lg font-black text-accent">{overall(ratings)}</span>
+        <p className="mb-2 flex items-baseline justify-between">
+          <span className="text-[15px] font-medium">Valoraciones</span>
+          <span className="text-sm text-muted">
+            Media <span className="ml-1 font-display text-3xl font-extrabold tabular-nums text-ink">{overall(ratings)}</span>
+          </span>
         </p>
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col">
           {RATING_KEYS.map(({ key, label }) => (
-            <label key={key} className="flex items-center gap-3 text-sm">
+            <label key={key} className="flex h-11 items-center gap-3 text-[15px]">
               <span className="w-10 font-semibold">{label}</span>
               <input
                 type="range"
@@ -158,9 +155,9 @@ function PlayerEditor({ player, onDone }: { player: UserProfile; onDone: () => v
                 max={99}
                 value={ratings[key]}
                 onChange={(e) => setRatings((r) => ({ ...r, [key]: Number(e.target.value) }))}
-                className="flex-1 accent-[var(--color-accent)]"
+                className="h-11 min-w-0 flex-1 accent-accent"
               />
-              <span className="w-8 text-right font-display font-black">{ratings[key]}</span>
+              <span className="w-8 text-right font-display text-xl font-extrabold tabular-nums">{ratings[key]}</span>
             </label>
           ))}
         </div>
