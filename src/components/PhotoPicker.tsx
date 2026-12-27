@@ -47,7 +47,7 @@ export function PhotoPicker({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={value} alt="Foto del jugador" className="size-full object-cover" />
         ) : (
-          <span className="grid size-full place-items-center text-xs text-muted">Sin foto</span>
+          <span className="grid size-full place-items-center text-[13px] text-muted">Sin foto</span>
         )}
       </div>
       <div className="flex flex-col gap-1.5">
@@ -60,7 +60,7 @@ export function PhotoPicker({
             <X className="size-4" /> Quitar
           </Button>
         )}
-        {error && <p className="text-xs text-danger">{error}</p>}
+        {error && <p className="text-sm text-danger">{error}</p>}
       </div>
     </div>
   );

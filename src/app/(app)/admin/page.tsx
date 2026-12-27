@@ -2,11 +2,12 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { collection, doc, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from "firebase/firestore";
-import { Copy, Pencil, Plus, RefreshCw, Store as StoreIcon, Upload, Users } from "lucide-react";
+import { Pencil, Plus, RefreshCw, Store as StoreIcon, Upload } from "lucide-react";
 import { CountrySelect } from "@/components/CountrySelect";
+import { Crest } from "@/components/Crest";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { RequireRole } from "@/components/RequireRole";
-import { Badge, Button, Card, EmptyState, ErrorText, Field, Input, Loading, Modal, PageHeader, Select } from "@/components/ui";
+import { Badge, Button, Card, CopyButton, EmptyState, ErrorText, Field, Input, ListSkeleton, Modal, PageHeader, Segmented, Select } from "@/components/ui";
 import { useAuth, useRole } from "@/lib/auth";
 import { teamName, useStores, useTeams } from "@/lib/data";
 import { db } from "@/lib/firebase";
@@ -76,17 +77,13 @@ function Admin() {
         title={isDirector ? "Mi equipo" : "Administración"}
         subtitle={isDirector ? "Datos del equipo, código, miembros y roles" : "Equipos, jugadores, roles y tiendas aliadas"}
       />
-      <div className={cn("mb-5 grid gap-1 rounded-xl bg-surface p-1", isDirector ? "grid-cols-2" : "grid-cols-3")}>
-        {tabs.map(([t, label]) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={cn("rounded-lg py-2 text-sm font-semibold", tab === t ? "bg-surface-2" : "text-muted")}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Panel"
+        className="mb-6 sm:max-w-md"
+        value={tab}
+        onChange={setTab}
+        options={tabs.map(([value, label]) => ({ value, label }))}
+      />
       {tab === "teams" && <TeamsAdmin />}
       {tab === "users" && <UsersAdmin />}
       {tab === "stores" && !isDirector && <StoresAdmin />}
@@ -120,48 +117,45 @@ function TeamsAdmin() {
         </Button>
       )}
       {loading ? (
-        <Loading />
+        <ListSkeleton />
       ) : teams.length === 0 ? (
         <EmptyState title="Sin equipos" text="Da de alta los equipos de la liga para empezar." />
       ) : (
-        teams.map((t) => {
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {teams.map((t) => {
           const members = users.filter((u) => u.teamId === t.id);
           const coaches = members.filter((u) => u.role === "coach");
           const directors = members.filter((u) => u.role === "director");
           return (
-            <Card key={t.id} className="flex items-center gap-3">
-              <div className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface-2 font-display font-black">
-                {t.crestUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={t.crestUrl} alt="" className="size-full object-cover" />
-                ) : (
-                  t.name.slice(0, 2).toUpperCase()
-                )}
+            <Card key={t.id}>
+              <div className="flex items-start gap-3.5">
+                <Crest team={t} className="size-12" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-lg font-bold leading-tight">{t.name}</p>
+                  <p className="mt-1 text-sm leading-normal text-muted">
+                    {members.filter((u) => u.role === "player").length} jugadores ·{" "}
+                    {coaches.length ? `Profe: ${coaches.map((c) => c.name).join(", ")}` : "sin profe"}
+                    {directors.length > 0 && <> · Director: {directors.map((d) => d.name).join(", ")}</>}
+                  </p>
+                </div>
+                <Button variant="ghost" size="icon" onClick={() => setEditing(t)} aria-label={`Editar ${t.name}`} className="-mt-1.5 -mr-1.5">
+                  <Pencil aria-hidden className="size-4.5" />
+                </Button>
               </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{t.name}</p>
-                <p className="text-xs text-muted">
-                  <Users className="mr-1 inline size-3" />
-                  {members.filter((u) => u.role === "player").length} jugadores ·{" "}
-                  {coaches.length ? coaches.map((c) => c.name).join(", ") : "sin profe"}
-                  {directors.length > 0 && <> · Dir.: {directors.map((d) => d.name).join(", ")}</>}
+              <div className="mt-3.5 flex items-center gap-2 border-t border-line pt-3.5">
+                <p className="min-w-0 flex-1">
+                  <span className="block text-sm text-muted">Código</span>
+                  <span className="font-display text-2xl font-extrabold leading-tight tracking-[0.12em]">{t.joinCode}</span>
                 </p>
-                <p className="mt-1 flex items-center gap-2 text-xs">
-                  Código <span className="font-display text-base font-black tracking-widest text-accent">{t.joinCode}</span>
-                  <button onClick={() => navigator.clipboard.writeText(t.joinCode)} className="text-muted hover:text-ink" aria-label="Copiar">
-                    <Copy className="size-3.5" />
-                  </button>
-                  <button onClick={() => regenerate(t)} className="text-muted hover:text-ink" aria-label="Nuevo código">
-                    <RefreshCw className="size-3.5" />
-                  </button>
-                </p>
+                <CopyButton value={t.joinCode} />
+                <Button variant="ghost" size="icon" onClick={() => regenerate(t)} aria-label="Generar un código nuevo" title="Generar un código nuevo">
+                  <RefreshCw aria-hidden className="size-4.5" />
+                </Button>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => setEditing(t)} aria-label="Editar">
-                <Pencil className="size-4" />
-              </Button>
             </Card>
           );
-        })
+          })}
+        </div>
       )}
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Nuevo equipo" : "Editar equipo"}>
         {editing !== null && <TeamForm team={editing === "new" ? undefined : editing} onDone={() => setEditing(null)} />}
@@ -218,9 +212,9 @@ function TeamForm({ team, onDone }: { team?: Team; onDone: () => void }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3">
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <div className="grid size-16 place-items-center overflow-hidden rounded-xl bg-surface-2 text-xs text-muted">
+        <div className="grid size-16 place-items-center overflow-hidden rounded-xl bg-surface-2 text-sm text-muted">
           {crestUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={crestUrl} alt="" className="size-full object-cover" />
@@ -266,13 +260,15 @@ function UsersAdmin() {
     <div className="flex flex-col gap-3">
       <div className={cn("grid grid-cols-2 gap-2", !isDirector && "sm:grid-cols-3")}>
         <Input
-          placeholder="Buscar…"
+          type="search"
+          aria-label="Buscar usuarios"
+          placeholder="Buscar por nombre o email"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className={cn(!isDirector && "col-span-2 sm:col-span-1")}
         />
         {!isDirector && (
-          <Select value={filterTeam} onChange={(e) => setFilterTeam(e.target.value)}>
+          <Select aria-label="Filtrar por equipo" value={filterTeam} onChange={(e) => setFilterTeam(e.target.value)}>
             <option value="">Todos los equipos</option>
             <option value="none">Sin equipo</option>
             {teams.map((t) => (
@@ -282,7 +278,7 @@ function UsersAdmin() {
             ))}
           </Select>
         )}
-        <Select value={filterRole} onChange={(e) => setFilterRole(e.target.value)}>
+        <Select aria-label="Filtrar por rol" value={filterRole} onChange={(e) => setFilterRole(e.target.value)}>
           <option value="">Todos los roles</option>
           {(isDirector ? (["player", "coach", "director"] as Role[]) : (Object.keys(ROLE_LABEL) as Role[])).map((r) => (
             <option key={r} value={r}>
@@ -291,34 +287,34 @@ function UsersAdmin() {
           ))}
         </Select>
       </div>
-      <p className="text-xs text-muted">
+      <p className="max-w-2xl text-sm leading-normal text-muted">
         {isDirector
           ? "Los jugadores entran solos con el código del equipo. Aquí cambias su rol (jugador o profe), sus datos o los quitas del equipo."
           : "Los usuarios se registran solos (con el código de su equipo). Aquí les asignas rol, equipo o tienda."}
       </p>
       {loading ? (
-        <Loading />
+        <ListSkeleton />
       ) : list.length === 0 ? (
         <EmptyState title="Sin resultados" />
       ) : (
-        <div className="flex flex-col divide-y divide-line rounded-2xl border border-line bg-surface">
+        <div className="flex flex-col divide-y divide-line overflow-hidden rounded-2xl bg-surface">
           {list.map((u) => (
             <button
               key={u.id}
               onClick={() => setEditing(u)}
               disabled={isDirector && !DIRECTOR_ASSIGNABLE.includes(u.role)}
-              className="flex items-center gap-3 px-4 py-3 text-left hover:bg-surface-2 disabled:cursor-default disabled:hover:bg-transparent"
+              className="flex items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2 focus-visible:-outline-offset-2 disabled:cursor-default disabled:hover:bg-transparent"
             >
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">
+                <p className="truncate font-semibold">
                   {u.number != null && <span className="text-muted">{u.number} · </span>}
                   {u.name}
                 </p>
-                <p className="truncate text-xs text-muted">{u.email}</p>
+                <p className="truncate text-sm text-muted">{u.email}</p>
               </div>
-              <div className="flex flex-col items-end gap-1">
+              <div className="flex shrink-0 flex-col items-end gap-1">
                 <Badge tone={u.role === "admin" ? "warn" : u.role === "player" ? "muted" : "accent"}>{ROLE_LABEL[u.role]}</Badge>
-                <span className="text-[11px] text-muted">
+                <span className="text-[13px] text-muted">
                   {u.role === "store" ? stores.find((s) => s.id === u.storeId)?.name ?? "sin tienda" : teamName(teams, u.teamId)}
                 </span>
               </div>
@@ -371,7 +367,7 @@ function UserForm({ user, teams, stores, onDone }: { user: UserProfile; teams: T
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3">
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <p className="text-sm text-muted">{user.email}</p>
       <Field label="Rol">
         <Select value={role} onChange={(e) => setRole(e.target.value as Role)}>
@@ -452,11 +448,11 @@ function StoresAdmin() {
       <Button onClick={() => setOpen("new")} className="self-start">
         <Plus className="size-4" /> Nueva tienda
       </Button>
-      <p className="text-xs text-muted">
+      <p className="max-w-2xl text-sm leading-normal text-muted">
         Después, en Usuarios, asigna el rol «Tienda aliada» a la cuenta de la tienda para que publique sus productos.
       </p>
       {loading ? (
-        <Loading />
+        <ListSkeleton />
       ) : stores.length === 0 ? (
         <EmptyState title="Sin tiendas aliadas" />
       ) : (
@@ -470,12 +466,12 @@ function StoresAdmin() {
                 <StoreIcon className="size-5 text-muted" />
               )}
             </div>
-            <div className="flex-1">
-              <p className="font-semibold">{s.name}</p>
-              {s.website && <p className="text-xs text-muted">{s.website}</p>}
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold">{s.name}</p>
+              {s.website && <p className="truncate text-sm text-muted">{s.website}</p>}
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setOpen(s)} aria-label="Editar">
-              <Pencil className="size-4" />
+            <Button variant="ghost" size="icon" onClick={() => setOpen(s)} aria-label={`Editar ${s.name}`}>
+              <Pencil aria-hidden className="size-4.5" />
             </Button>
           </Card>
         ))
@@ -525,9 +521,9 @@ function StoreForm({ store, onDone }: { store?: Store; onDone: () => void }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3">
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <div className="grid size-16 place-items-center overflow-hidden rounded-xl bg-surface-2 text-xs text-muted">
+        <div className="grid size-16 place-items-center overflow-hidden rounded-xl bg-surface-2 text-sm text-muted">
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logoUrl} alt="" className="size-full object-cover" />

@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { Archivo } from "next/font/google";
+import { MotionProvider } from "@/components/MotionProvider";
 import { AuthProvider } from "@/lib/auth";
 import "./globals.css";
+
+const archivo = Archivo({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Liga · App del equipo",
@@ -9,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#07120c",
+  themeColor: "#0b1c14",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -17,9 +21,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className="h-full antialiased">
+    <html lang="es" className={`${archivo.variable} h-full antialiased`}>
       <body className="min-h-full">
-        <AuthProvider>{children}</AuthProvider>
+        <MotionProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </MotionProvider>
       </body>
     </html>
   );

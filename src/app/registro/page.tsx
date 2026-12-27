@@ -86,7 +86,9 @@ export default function RegisterPage() {
           <Input
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            placeholder="Ej: K7P2QX"
+            placeholder="K7P2QX"
+            autoCapitalize="characters"
+            autoComplete="off"
             className="uppercase tracking-widest"
           />
         </Field>
@@ -94,9 +96,9 @@ export default function RegisterPage() {
         <Button type="submit" size="lg" loading={busy}>
           Crear cuenta
         </Button>
-        <p className="text-center text-sm text-muted">
+        <p className="text-center text-[15px] text-muted">
           ¿Ya tienes cuenta?{" "}
-          <Link href="/login" className="font-semibold text-accent">
+          <Link href="/login" className="-my-2 inline-block py-2 font-semibold text-accent underline-offset-4 hover:underline">
             Entra
           </Link>
         </p>

@@ -4,8 +4,8 @@ import { useState, type FormEvent } from "react";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { useTeams } from "@/lib/data";
 import { db } from "@/lib/firebase";
-import { cn, errorMessage } from "@/lib/utils";
-import { Button, ErrorText, Field, Input } from "./ui";
+import { errorMessage } from "@/lib/utils";
+import { Button, Chip, ErrorText, Field, Input } from "./ui";
 
 export function TournamentForm({ onDone }: { onDone: () => void }) {
   const { data: teams } = useTeams();
@@ -37,7 +37,7 @@ export function TournamentForm({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3">
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <Field label="Nombre">
         <Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Liga de invierno" />
       </Field>
@@ -49,32 +49,32 @@ export function TournamentForm({ onDone }: { onDone: () => void }) {
           <Input value={prize} onChange={(e) => setPrize(e.target.value)} placeholder="Trofeo + cena" />
         </Field>
       </div>
-      <Field label={`Equipos (${teamIds.length})`}>
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            onClick={() => setTeamIds(teamIds.length === teams.length ? [] : teams.map((t) => t.id))}
-            className="rounded-full border border-line px-3 py-1 text-xs font-semibold text-accent"
-          >
-            {teamIds.length === teams.length ? "Ninguno" : "Todos"}
-          </button>
+      <fieldset className="text-[15px]">
+        <legend className="mb-1.5 font-medium">Equipos ({teamIds.length})</legend>
+        <div className="flex flex-wrap gap-2">
           {teams.map((t) => (
-            <button
-              type="button"
+            <Chip
               key={t.id}
+              selected={teamIds.includes(t.id)}
               onClick={() => setTeamIds((s) => (s.includes(t.id) ? s.filter((x) => x !== t.id) : [...s, t.id]))}
-              className={cn(
-                "rounded-full border px-3 py-1 text-xs font-semibold",
-                teamIds.includes(t.id) ? "border-accent bg-accent text-accent-ink" : "border-line text-muted",
-              )}
             >
               {t.name}
-            </button>
+            </Chip>
           ))}
+          {teams.length > 1 && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setTeamIds(teamIds.length === teams.length ? [] : teams.map((t) => t.id))}
+            >
+              {teamIds.length === teams.length ? "Quitar todos" : "Elegir todos"}
+            </Button>
+          )}
         </div>
-      </Field>
+      </fieldset>
       {teamIds.length < 2 && (
-        <p className="text-xs text-warn">
+        <p className="text-sm text-warn">
           {teams.length < 2
             ? "Necesitas al menos 2 equipos. Créalos en Admin → Equipos."
             : "Selecciona al menos 2 equipos."}

@@ -14,10 +14,15 @@ export function toDate(t: Timestamp | Date | null | undefined): Date | null {
 
 const LOCALE = "es-ES";
 
+/** Solo la primera letra en mayúscula: en español los días y los meses van en minúscula. */
+export function capitalizeFirst(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 export function formatDate(t: Timestamp | Date | null | undefined, opts?: Intl.DateTimeFormatOptions) {
   const d = toDate(t);
   if (!d) return "";
-  return d.toLocaleDateString(LOCALE, opts ?? { weekday: "short", day: "numeric", month: "short" });
+  return capitalizeFirst(d.toLocaleDateString(LOCALE, opts ?? { weekday: "short", day: "numeric", month: "short" }));
 }
 
 export function formatTime(t: Timestamp | Date | null | undefined) {
@@ -93,6 +98,11 @@ export function randomCode(len = 6) {
 export function youtubeId(url: string): string | null {
   const m = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);
   return m ? m[1] : null;
+}
+
+/** Nota media con coma decimal: 7,3. */
+export function formatRating(n: number | null | undefined) {
+  return n == null ? "–" : n.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
 }
 
 export function euros(n: number) {

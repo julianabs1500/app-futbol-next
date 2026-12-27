@@ -5,7 +5,7 @@ import { useState } from "react";
 import { collection, orderBy, query } from "firebase/firestore";
 import { ChevronRight, Plus, Trophy } from "lucide-react";
 import { TournamentForm } from "@/components/TournamentForm";
-import { Badge, Button, EmptyState, Loading, Modal, PageHeader } from "@/components/ui";
+import { Button, EmptyState, ListSkeleton, Modal, PageHeader } from "@/components/ui";
 import { useAuth, useRole } from "@/lib/auth";
 import { db } from "@/lib/firebase";
 import { useCollection } from "@/lib/hooks";
@@ -28,41 +28,35 @@ export default function TorneosPage() {
         subtitle="Clasificaciones y resultados de la liga"
         action={
           isAdmin && (
-            <Button size="sm" onClick={() => setOpen(true)}>
-              <Plus className="size-4" /> Torneo
+            <Button onClick={() => setOpen(true)}>
+              <Plus aria-hidden className="size-5" /> Torneo
             </Button>
           )
         }
       />
 
       {loading ? (
-        <Loading />
+        <ListSkeleton rows={2} />
       ) : data.length === 0 ? (
         <EmptyState title="No hay torneos" text="El administrador de la liga los publicará aquí." />
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {data.map((t) => {
             const mine = profile?.teamId && t.teamIds.includes(profile.teamId);
             return (
               <Link
                 key={t.id}
                 href={`/torneos/${t.id}`}
-                className={cn(
-                  "flex items-center gap-3 rounded-2xl border bg-surface p-4 hover:border-accent/50",
-                  mine ? "border-accent/40" : "border-line",
-                )}
+                className="group flex items-center gap-4 rounded-2xl bg-surface p-4 transition duration-150 hover:bg-[#162e22] active:scale-[0.99]"
               >
-                <Trophy className="size-8 text-gold" />
-                <div className="flex-1">
-                  <p className="font-semibold">{t.name}</p>
-                  <p className="text-xs text-muted">
-                    {t.season ? `${t.season} · ` : ""}
-                    {t.teamIds.length} equipos
-                  </p>
-                </div>
-                {mine && <Badge tone="accent">Tu equipo</Badge>}
-                {t.status === "finished" && <Badge tone="muted">Finalizado</Badge>}
-                <ChevronRight className="size-5 text-muted" />
+                <Trophy aria-hidden className={cn("size-9 shrink-0", t.status === "finished" ? "text-muted" : "text-gold")} strokeWidth={1.5} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-pretty font-display text-2xl font-bold leading-tight">{t.name}</span>
+                  <span className="mt-0.5 block text-sm text-muted">
+                    {[t.status === "finished" && "Finalizado", t.season, `${t.teamIds.length} equipos`, mine && "juega tu equipo"].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                <ChevronRight aria-hidden className="size-5 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />
               </Link>
             );
           })}

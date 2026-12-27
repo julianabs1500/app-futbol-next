@@ -2,15 +2,15 @@
 
 import { useState, type FormEvent } from "react";
 import { addDoc, collection, deleteDoc, doc, query, serverTimestamp, where } from "firebase/firestore";
-import { ExternalLink, Plus, Share2, Trash2 } from "lucide-react";
+import { Play, Plus, Share2, Trash2 } from "lucide-react";
 import { NeedsTeam } from "@/components/RequireRole";
-import { Badge, Button, Card, EmptyState, ErrorText, Field, Input, Loading, Modal, PageHeader, Select } from "@/components/ui";
+import { Badge, Button, Card, Chip, EmptyState, ErrorText, Field, Input, Loading, Modal, PageHeader, Segmented, Select } from "@/components/ui";
 import { useAuth, useRole } from "@/lib/auth";
 import { eventTitle, useTeamEvents, useTeamMembers, useTeams } from "@/lib/data";
 import { db } from "@/lib/firebase";
 import { useCollection } from "@/lib/hooks";
 import type { Highlight } from "@/lib/types";
-import { cn, errorMessage, formatDate, toDate, youtubeId } from "@/lib/utils";
+import { errorMessage, formatDate, toDate, youtubeId } from "@/lib/utils";
 
 export default function JugadasPage() {
   const { profile } = useAuth();
@@ -45,16 +45,16 @@ export default function JugadasPage() {
         subtitle="Las mejores acciones de cada partido"
         action={
           canManageTeam && (
-            <Button size="sm" onClick={() => setOpen(true)}>
-              <Plus className="size-4" /> Añadir
+            <Button onClick={() => setOpen(true)}>
+              <Plus aria-hidden className="size-5" /> Añadir
             </Button>
           )
         }
       />
 
       {isAdmin && (
-        <div className="mb-4">
-          <Select value={teamId ?? ""} onChange={(e) => setAdminTeam(e.target.value)}>
+        <div className="mb-6 sm:max-w-sm">
+          <Select aria-label="Equipo" value={teamId ?? ""} onChange={(e) => setAdminTeam(e.target.value)}>
             {teams.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
@@ -65,17 +65,16 @@ export default function JugadasPage() {
       )}
 
       {profile.role === "player" && (
-        <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-surface p-1">
-          {[false, true].map((v) => (
-            <button
-              key={String(v)}
-              onClick={() => setOnlyMine(v)}
-              className={cn("rounded-lg py-2 text-sm font-semibold", onlyMine === v ? "bg-surface-2" : "text-muted")}
-            >
-              {v ? "Las mías" : "Todas"}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Jugadas"
+          className="mb-6 sm:max-w-sm"
+          value={onlyMine ? "mine" : "all"}
+          onChange={(v) => setOnlyMine(v === "mine")}
+          options={[
+            { value: "all", label: "Todas" },
+            { value: "mine", label: "Las mías" },
+          ]}
+        />
       )}
 
       {loading ? (
@@ -86,16 +85,17 @@ export default function JugadasPage() {
           text="El entrenador puede añadir enlaces a clips (YouTube, Veo, Drive…). Con la cámara de la fase 2 llegarán solas."
         />
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {list.map((h) => {
             const yt = youtubeId(h.url);
             return (
-              <Card key={h.id} className="overflow-hidden p-0">
+              <Card key={h.id} flush className="flex flex-col">
                 {yt ? (
                   <iframe
                     className="aspect-video w-full"
                     src={`https://www.youtube-nocookie.com/embed/${yt}`}
                     title={h.title}
+                    loading="lazy"
                     allow="accelerometer; encrypted-media; picture-in-picture"
                     allowFullScreen
                   />
@@ -104,36 +104,41 @@ export default function JugadasPage() {
                     href={h.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="pitch-lines grid aspect-video place-items-center bg-surface-2 text-accent"
+                    aria-label={`Ver el vídeo: ${h.title}`}
+                    className="pitch group relative grid aspect-video place-items-center overflow-hidden focus-visible:-outline-offset-2"
                   >
-                    <span className="flex items-center gap-2 font-semibold">
-                      <ExternalLink className="size-5" /> Abrir clip
+                    <span aria-hidden className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-ink/25" />
+                    <span aria-hidden className="absolute aspect-square h-1/2 rounded-full border-2 border-ink/25" />
+                    <span className="relative grid size-16 place-items-center rounded-full bg-ink text-pitch-2 transition-transform duration-150 group-hover:scale-105 group-active:scale-95">
+                      <Play aria-hidden className="size-7 translate-x-0.5 fill-current" />
                     </span>
                   </a>
                 )}
-                <div className="flex items-start gap-3 p-4">
-                  <div className="flex-1">
-                    <p className="font-semibold">{h.title}</p>
-                    <p className="text-xs text-muted">{formatDate(h.createdAt)}</p>
-                    <div className="mt-2 flex flex-wrap gap-1">
-                      {h.playerIds.map((id) => (
-                        <Badge key={id} tone={id === profile.id ? "accent" : "muted"}>
-                          {players.find((p) => p.id === id)?.name ?? "Jugador"}
-                        </Badge>
-                      ))}
-                    </div>
+                <div className="flex flex-1 items-start gap-1 py-3 pr-2 pl-4">
+                  <div className="min-w-0 flex-1 py-1">
+                    <h2 className="font-semibold leading-snug">{h.title}</h2>
+                    <p className="mt-0.5 text-sm text-muted">{formatDate(h.createdAt)}</p>
+                    {h.playerIds.length > 0 && (
+                      <div className="mt-2.5 flex flex-wrap gap-1.5">
+                        {h.playerIds.map((id) => (
+                          <Badge key={id} tone={id === profile.id ? "accent" : "default"}>
+                            {players.find((p) => p.id === id)?.name ?? "Jugador"}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  <Button variant="ghost" size="sm" onClick={() => share(h)} aria-label="Compartir">
-                    <Share2 className="size-4" />
+                  <Button variant="ghost" size="icon" onClick={() => share(h)} aria-label="Compartir">
+                    <Share2 aria-hidden className="size-5" />
                   </Button>
                   {canManageTeam && (
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="icon"
                       onClick={() => confirm("¿Borrar esta jugada?") && deleteDoc(doc(db, "highlights", h.id))}
                       aria-label="Borrar"
                     >
-                      <Trash2 className="size-4" />
+                      <Trash2 aria-hidden className="size-5" />
                     </Button>
                   )}
                 </div>
@@ -183,7 +188,7 @@ function HighlightForm({ teamId, onDone }: { teamId: string; onDone: () => void 
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3">
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <Field label="Título">
         <Input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Golazo de falta de Pablo" />
       </Field>
@@ -202,23 +207,20 @@ function HighlightForm({ teamId, onDone }: { teamId: string; onDone: () => void 
             ))}
         </Select>
       </Field>
-      <Field label="Jugadores que aparecen">
-        <div className="flex flex-wrap gap-1.5">
+      <fieldset className="text-[15px]">
+        <legend className="mb-1.5 font-medium">Jugadores que aparecen</legend>
+        <div className="flex flex-wrap gap-2">
           {players.map((p) => (
-            <button
-              type="button"
+            <Chip
               key={p.id}
+              selected={selected.includes(p.id)}
               onClick={() => setSelected((s) => (s.includes(p.id) ? s.filter((x) => x !== p.id) : [...s, p.id]))}
-              className={cn(
-                "rounded-full border px-3 py-1 text-xs font-semibold",
-                selected.includes(p.id) ? "border-accent bg-accent text-accent-ink" : "border-line text-muted",
-              )}
             >
               {p.name}
-            </button>
+            </Chip>
           ))}
         </div>
-      </Field>
+      </fieldset>
       <ErrorText>{error}</ErrorText>
       <Button type="submit" size="lg" loading={busy}>
         Publicar jugada

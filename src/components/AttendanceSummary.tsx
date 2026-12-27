@@ -4,6 +4,7 @@ import { collection } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useCollection } from "@/lib/hooks";
 import type { Attendance, UserProfile } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 export function useAttendance(eventId: string) {
   return useCollection<Attendance>(collection(db, "events", eventId, "attendance"), `attendance:${eventId}`);
@@ -20,24 +21,37 @@ export function groupAttendance(players: UserProfile[], attendance: Attendance[]
   return { groups, byUid };
 }
 
-/** Contadores compactos: vienen / duda / no / sin responder. */
+const SUMMARY = [
+  { key: "yes", label: "Vienen", bar: "bg-accent" },
+  { key: "maybe", label: "Duda", bar: "bg-warn" },
+  { key: "no", label: "No", bar: "bg-danger" },
+  { key: "pending", label: "Pendientes", bar: "bg-muted/50" },
+] as const;
+
+/** Cuántos vienen de un vistazo: la barra es la plantilla entera repartida por respuesta. */
 export function AttendanceSummary({ eventId, players }: { eventId: string; players: UserProfile[] }) {
   const { data } = useAttendance(eventId);
   const { groups } = groupAttendance(players, data);
-  const items = [
-    { label: "Vienen", value: groups.yes.length, cls: "text-accent" },
-    { label: "Duda", value: groups.maybe.length, cls: "text-warn" },
-    { label: "No", value: groups.no.length, cls: "text-danger" },
-    { label: "Sin resp.", value: groups.pending.length, cls: "text-muted" },
-  ];
   return (
-    <div className="grid grid-cols-4 gap-2">
-      {items.map((i) => (
-        <div key={i.label} className="rounded-xl bg-surface-2 py-2 text-center">
-          <p className={`font-display text-2xl font-black ${i.cls}`}>{i.value}</p>
-          <p className="text-[11px] text-muted">{i.label}</p>
-        </div>
-      ))}
+    <div>
+      <div aria-hidden className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-surface-2">
+        {SUMMARY.map(({ key, bar }) =>
+          groups[key].length ? (
+            <span key={key} className={cn("transition-[flex-grow] duration-300", bar)} style={{ flexGrow: groups[key].length, flexBasis: 0 }} />
+          ) : null,
+        )}
+      </div>
+      <dl className="mt-3 grid grid-cols-[1fr_1fr_1fr_auto] gap-2">
+        {SUMMARY.map(({ key, label, bar }) => (
+          <div key={key} className="flex flex-col-reverse justify-end">
+            <dt className="flex items-start gap-1.5 text-[13px] leading-tight text-muted">
+              <span aria-hidden className={cn("mt-1 size-2 shrink-0 rounded-full", bar)} />
+              {label}
+            </dt>
+            <dd className="font-display text-3xl font-extrabold leading-tight tabular-nums">{groups[key].length}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }

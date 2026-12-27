@@ -5,7 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
 import { AuthLayout } from "@/components/AuthLayout";
-import { Button, ErrorText, Field, Input } from "@/components/ui";
+import { Button, ErrorText, Field, InfoText, Input } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { auth } from "@/lib/firebase";
 import { errorMessage } from "@/lib/utils";
@@ -64,16 +64,16 @@ export default function LoginPage() {
           />
         </Field>
         <ErrorText>{error}</ErrorText>
-        {info && <p className="rounded-xl bg-accent/10 px-3 py-2 text-sm text-accent">{info}</p>}
+        <InfoText>{info}</InfoText>
         <Button type="submit" size="lg" loading={busy}>
           Entrar
         </Button>
-        <button type="button" onClick={onReset} className="text-sm text-muted hover:text-ink">
+        <Button type="button" variant="ghost" onClick={onReset}>
           He olvidado mi contraseña
-        </button>
-        <p className="text-center text-sm text-muted">
+        </Button>
+        <p className="text-center text-[15px] text-muted">
           ¿No tienes cuenta?{" "}
-          <Link href="/registro" className="font-semibold text-accent">
+          <Link href="/registro" className="-my-2 inline-block py-2 font-semibold text-accent underline-offset-4 hover:underline">
             Regístrate
           </Link>
         </p>

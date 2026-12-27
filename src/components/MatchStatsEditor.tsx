@@ -125,9 +125,9 @@ export function MatchStatsEditor({
       </div>
 
       <div className="-mx-5 overflow-x-auto px-5">
-        <table className="w-full min-w-[560px] text-sm">
+        <table className="w-full min-w-[600px] text-[15px]">
           <thead>
-            <tr className="text-left text-xs text-muted">
+            <tr className="text-left text-[13px] text-muted">
               <th className="py-2 pr-2">Jugó</th>
               <th className="py-2 pr-2">Jugador</th>
               {COLS.map((c) => (
@@ -147,7 +147,8 @@ export function MatchStatsEditor({
                       type="checkbox"
                       checked={r.played}
                       onChange={(e) => update(p.id, { played: e.target.checked })}
-                      className="size-4 accent-[var(--color-accent)]"
+                      aria-label={`Jugó ${p.name}`}
+                      className="size-5 accent-accent"
                     />
                   </td>
                   <td className="max-w-36 truncate py-1.5 pr-2">
@@ -165,7 +166,8 @@ export function MatchStatsEditor({
                         onChange={(e) =>
                           update(p.id, { [c.key]: c.key === "rating" && e.target.value === "" ? "" : Number(e.target.value) })
                         }
-                        className="h-8 w-full rounded-lg border border-line bg-bg text-center outline-none focus:border-accent disabled:opacity-30"
+                        aria-label={`${c.label}, ${p.name}`}
+                        className="h-10 w-full rounded-lg border border-line bg-bg text-center text-base tabular-nums outline-none focus:border-accent focus-visible:outline-none disabled:opacity-30"
                       />
                     </td>
                   ))}
